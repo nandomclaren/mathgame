@@ -15,28 +15,28 @@ const PLAYERS = [
 const PLANETS = [
   { id: 'mercurio', name: 'Mercúrio', phases: 3, x: 24, y: 10, node: '#9c9c9c',
     bg: ['#5c5c5c', '#3a3a3a', '#232323'],
-    balls: [{ c: '#d6d6d6', t: '#222' }, { c: '#adadad', t: '#222' }, { c: '#7a7a7a', t: '#fff' }, { c: '#f0f0f0', t: '#222' }] },
+    ball: { c: '#d6d6d6', t: '#222' } },
   { id: 'venus', name: 'Vênus', phases: 4, x: 58, y: 17, node: '#e8c07d',
     bg: ['#c99a4e', '#8a6a2e', '#5c4520'],
-    balls: [{ c: '#ffe1a3', t: '#3a2c08' }, { c: '#e8c07d', t: '#3a2c08' }, { c: '#b98a3e', t: '#fff' }, { c: '#fff3d1', t: '#3a2c08' }] },
+    ball: { c: '#ffe1a3', t: '#3a2c08' } },
   { id: 'terra', name: 'Terra', phases: 5, x: 22, y: 26, node: '#4c8bf5',
     bg: ['#2f7c4d', '#1c5233', '#123a24'],
-    balls: [{ c: '#8fd6a8', t: '#0d3a20' }, { c: '#4fae6a', t: '#fff' }, { c: '#2f7c4d', t: '#fff' }, { c: '#bdeccb', t: '#0d3a20' }] },
+    ball: { c: '#8fd6a8', t: '#0d3a20' } },
   { id: 'marte', name: 'Marte', phases: 6, x: 55, y: 35, node: '#e8623a',
     bg: ['#8a3618', '#5e2410', '#3a1608'],
-    balls: [{ c: '#f2b774', t: '#2b1400' }, { c: '#ff9f5a', t: '#2b1400' }, { c: '#e8623a', t: '#fff' }, { c: '#ffd166', t: '#2b1400' }] },
+    ball: { c: '#f2b774', t: '#2b1400' } },
   { id: 'jupiter', name: 'Júpiter', phases: 7, x: 26, y: 45, node: '#d9a066',
     bg: ['#b97a4a', '#8a5730', '#5c3a1e'],
-    balls: [{ c: '#e8c9a0', t: '#3a2410' }, { c: '#d9a066', t: '#3a2410' }, { c: '#b97a4a', t: '#fff' }, { c: '#f5e3c4', t: '#3a2410' }] },
+    ball: { c: '#e8c9a0', t: '#3a2410' } },
   { id: 'saturno', name: 'Saturno', phases: 8, x: 61, y: 53, node: '#e8d9a0',
     bg: ['#c9b676', '#96813f', '#6b5c2a'],
-    balls: [{ c: '#f5ecc9', t: '#3a3110' }, { c: '#e8d9a0', t: '#3a3110' }, { c: '#c9b676', t: '#3a3110' }, { c: '#96813f', t: '#fff' }] },
+    ball: { c: '#f5ecc9', t: '#3a3110' } },
   { id: 'urano', name: 'Urano', phases: 9, x: 28, y: 64, node: '#7fd8d8',
     bg: ['#4fb8b8', '#2f8a8a', '#1c5c5c'],
-    balls: [{ c: '#b9f0f0', t: '#0d3a3a' }, { c: '#7fd8d8', t: '#0d3a3a' }, { c: '#4fb8b8', t: '#fff' }, { c: '#e0fbfb', t: '#0d3a3a' }] },
+    ball: { c: '#b9f0f0', t: '#0d3a3a' } },
   { id: 'netuno', name: 'Netuno', phases: 10, x: 55, y: 74, node: '#4c6fe8',
     bg: ['#3450b8', '#1f3480', '#121f52'],
-    balls: [{ c: '#a8bdf5', t: '#101a42' }, { c: '#6f8de8', t: '#fff' }, { c: '#3450b8', t: '#fff' }, { c: '#d6e0fa', t: '#101a42' }] },
+    ball: { c: '#a8bdf5', t: '#101a42' } },
 ];
 
 const TOTAL_PHASES = PLANETS.reduce((s, p) => s + p.phases, 0); // 52
@@ -507,14 +507,14 @@ function spawnBalls(fact, options) {
   if (!holder) return;
   holder.innerHTML = '';
   const corners = shuffle(CORNERS);
-  const palette = collect.planet.balls;
+  const ball = collect.planet.ball;
   collect.ballEls = options.map((value, i) => {
     const corner = corners[i];
     const el = document.createElement('button');
     el.className = 'ball';
     el.textContent = value;
-    el.style.background = palette[i % palette.length].c;
-    el.style.color = palette[i % palette.length].t;
+    el.style.background = ball.c;
+    el.style.color = ball.t;
     el.style.left = corner.x + '%';
     el.style.top = corner.y + '%';
     el.style.transform = 'translate(-50%,-50%) scale(.5)';
@@ -644,7 +644,9 @@ function spawnDust(ballEl) {
 function finishFaseSuccess() {
   clearAllCollectTimers();
   const elapsed = collect.totalTime - collect.timeRemaining;
-  const score = Math.round(collect.needed * (1 - elapsed / collect.totalTime));
+  const speedFraction = clamp(1 - elapsed / collect.totalTime, 0, 1);
+  // pontuação = base garantida por completar a fase + bônus por velocidade (nunca 0 numa fase concluída)
+  const score = collect.needed + Math.round(collect.needed * speedFraction);
 
   const progress = getComboProgress(session.playerId, session.comboKey);
   const entry = progress.planets[collect.planetIdx];
