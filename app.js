@@ -125,8 +125,8 @@ function phasesBefore(planetIdx) {
 }
 function absoluteFaseNumber(planetIdx, faseIdx) { return phasesBefore(planetIdx) + faseIdx + 1; }
 function lerp(a, b, t) { return a + (b - a) * t; }
-function neededCorrect(n) { return Math.round(lerp(10, 25, (n - 1) / (TOTAL_PHASES - 1))); }
-function totalTimeFor(n) { return neededCorrect(n) * 6; } // segundos
+function neededCorrect(n) { return Math.round(lerp(5, 25, (n - 1) / (TOTAL_PHASES - 1))); }
+function totalTimeFor(n) { return 60 + neededCorrect(n) * 6; } // segundos (fase 1: 60 + 5*6 = 90s)
 function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
 function roundDecisionTime(streak) { return clamp(6 - streak * 0.4, 2.2, 8); }
 
