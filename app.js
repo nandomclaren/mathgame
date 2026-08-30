@@ -345,6 +345,7 @@ function enterPlanet(idx) {
 
 /* ---------- Parte 1: revisão ---------- */
 let reviewLocked = false;
+let reviewTimeout = null;
 function beginReview(idx) {
   session.reviewPool = session.factPool;
   session.reviewIdx = 0;
@@ -361,6 +362,7 @@ function drawReviewStep() {
   const options = generateOptions(fact, 3);
   app.innerHTML = `
     <div class="screen review-view stars">
+      <button class="pause-btn" id="pause-open" aria-label="Pausar">⏸</button>
       <div class="review-progress">Revisão · ${session.reviewIdx + 1} de ${session.reviewPool.length}</div>
       <div class="clipboard-scene">
         <div class="clipboard">
@@ -379,6 +381,8 @@ function drawReviewStep() {
   app.querySelectorAll('.bubble').forEach(el => {
     el.addEventListener('click', () => onReviewAnswer(fact, Number(el.dataset.v), el));
   });
+  const pauseBtn = document.getElementById('pause-open');
+  if (pauseBtn) pauseBtn.addEventListener('click', () => openPause('review'));
 }
 function onReviewAnswer(fact, value, el) {
   if (reviewLocked) return;
@@ -389,12 +393,12 @@ function onReviewAnswer(fact, value, el) {
     document.getElementById('clip-row').textContent = `${fact.a} × ${fact.b} = ${fact.answer}`;
     feedback.textContent = 'MUITO BEM!';
     feedback.className = 'feedback-line show good';
-    setTimeout(() => { reviewLocked = false; session.reviewIdx++; drawReviewStep(); }, 900);
+    reviewTimeout = setTimeout(() => { reviewLocked = false; session.reviewIdx++; drawReviewStep(); }, 900);
   } else {
     el.classList.add('wrong', 'shake');
     feedback.textContent = 'QUASE!';
     feedback.className = 'feedback-line show bad';
-    setTimeout(() => {
+    reviewTimeout = setTimeout(() => {
       el.classList.remove('wrong', 'shake');
       feedback.className = 'feedback-line';
     }, 800);
@@ -448,6 +452,7 @@ function renderCollectShell() {
   app.innerHTML = `
     <div class="screen collect-view" style="background:radial-gradient(ellipse 90% 70% at 50% 46%, ${planet.bg[0]} 0%, ${planet.bg[1]} 55%, ${planet.bg[2]} 100%);">
       ${cratersHtml}
+      <button class="pause-btn" id="pause-open" aria-label="Pausar">⏸</button>
       <div class="fuel-bar-wrap">
         <div class="fuel-bar"><div class="fuel-fill" id="fuel-fill"></div></div>
         <div class="fuel-label" id="fuel-label">Combustível · 0 / ${collect.needed}</div>
@@ -458,6 +463,8 @@ function renderCollectShell() {
       <div class="collect-feedback" id="collect-feedback"></div>
       <div id="balls-holder"></div>
     </div>`;
+  const pauseBtn = document.getElementById('pause-open');
+  if (pauseBtn) pauseBtn.addEventListener('click', () => openPause('collect'));
 }
 
 function tickFaseTimer() {
@@ -702,9 +709,58 @@ function renderEndView(cfg) {
 }
 
 /* ============================================================
+   PAUSA
+   ============================================================ */
+let pauseContext = null; // 'review' | 'collect'
+
+function openPause(context) {
+  pauseContext = context;
+  if (context === 'collect') {
+    clearAllCollectTimers(); // congela o tempo da fase e cancela a rodada em andamento
+  } else if (context === 'review') {
+    clearTimeout(reviewTimeout);
+    reviewLocked = true;
+  }
+  document.getElementById('pause-overlay').classList.remove('hidden');
+}
+function hidePauseOverlay() {
+  document.getElementById('pause-overlay').classList.add('hidden');
+}
+function onPauseContinue() {
+  hidePauseOverlay();
+  if (pauseContext === 'collect') {
+    collect.roundLocked = false;
+    collect.faseInterval = setInterval(tickFaseTimer, 100);
+    nextRound(); // retoma com uma rodada nova; tempo total e combustível ficam como estavam
+  } else if (pauseContext === 'review') {
+    reviewLocked = false;
+  }
+  pauseContext = null;
+}
+function onPauseRestart() {
+  hidePauseOverlay();
+  if (pauseContext === 'collect') {
+    startCollectFase(collect.planetIdx, collect.faseIdx);
+  } else if (pauseContext === 'review') {
+    session.reviewIdx = 0;
+    reviewLocked = false;
+    drawReviewStep();
+  }
+  pauseContext = null;
+}
+function onPauseExit() {
+  hidePauseOverlay();
+  pauseContext = null;
+  goToSelect();
+}
+
+/* ============================================================
    INIT
    ============================================================ */
 document.addEventListener('DOMContentLoaded', () => {
   state = loadState();
+  document.getElementById('pause-continue').addEventListener('click', onPauseContinue);
+  document.getElementById('pause-restart').addEventListener('click', onPauseRestart);
+  document.getElementById('pause-exit').addEventListener('click', onPauseExit);
   renderSelect();
 });

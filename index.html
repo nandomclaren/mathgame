@@ -12,6 +12,16 @@
 <body>
 <div id="app"></div>
 <div id="flash-banner" class="flash-banner"><span></span></div>
+<div id="pause-overlay" class="pause-overlay hidden">
+  <div class="pause-card">
+    <h2>PAUSADO</h2>
+    <div class="pause-btns">
+      <button class="btn-primary" id="pause-continue">Continuar</button>
+      <button class="btn-secondary" id="pause-restart">Recomeçar</button>
+      <button class="btn-secondary" id="pause-exit">Sair</button>
+    </div>
+  </div>
+</div>
 <div id="transition-overlay" class="transition-overlay" hidden>
   <svg class="transition-rocket" width="92" height="116" viewBox="0 0 72 90">
     <ellipse cx="36" cy="82" rx="12" ry="16" fill="#ff9f4a"/>
