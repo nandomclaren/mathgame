@@ -1,0 +1,12 @@
+{
+  "name": "tabuada-espacial",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Jogo de tabuada para criancas - site estatico",
+  "scripts": {
+    "start": "serve -s . -l ${PORT:-3000}"
+  },
+  "dependencies": {
+    "serve": "^14.2.3"
+  }
+}
